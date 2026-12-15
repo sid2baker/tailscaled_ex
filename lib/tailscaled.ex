@@ -65,7 +65,7 @@ defmodule Tailscaled do
   | `:accept_dns` | `false` | Whether to accept tailnet DNS configuration; opt in with `true`. |
   | `:accept_routes` | `false` | Whether to accept advertised subnet routes. |
   | `:ssh` | `false` | Whether to enable Tailscale SSH. |
-  | `:advertise_routes` | `[]` | CIDR strings or `{ip_tuple, prefix_length}`; normalized to sorted, unique network CIDRs. |
+  | `:advertise_routes` | `[]` | CIDR strings or `{ip_tuple, prefix_length}`; IPv4 strings require four decimal octets without leading zeros. Normalized to sorted, unique network CIDRs. |
   | `:advertise_tags` | `[]` | Requested ACL tags, sorted and deduplicated. `tag:` followed by an ASCII letter, then ASCII letters, digits or `-`; case is preserved. |
   | `:serve` | `[]` | `[%{https: port, to: "http://127.0.0.1:4000"}]`; unique ports in `1..65535`, HTTP(S) targets without userinfo or fragments. |
 
@@ -305,7 +305,7 @@ defmodule Tailscaled do
   def logout, do: Controller.logout(Controller)
 
   @doc """
-  Print cached status, configuration, and peers without daemon I/O.
+  Print cached status, configuration, peers, and granted tags without daemon I/O.
   Omits the auth URL and redacts all HTTP(S) URLs in health warnings, including
   expired login URLs. Raw properties and subscription messages are not redacted.
   """

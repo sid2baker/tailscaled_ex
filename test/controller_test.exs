@@ -24,6 +24,43 @@ defmodule Tailscaled.ControllerTest do
     %{daemon: daemon, opts: opts, controller: opts[:controller], table: opts[:table]}
   end
 
+  test "invalid route bytes neither restart the controller nor write preferences", ctx do
+    pid = Process.whereis(ctx.controller)
+
+    assert {:error, :invalid_route} =
+             Controller.configure(ctx.controller, %{advertise_routes: [<<255, ?/, ?2, ?4>>]})
+
+    assert Process.whereis(ctx.controller) == pid
+    assert writes(UnixHTTP.state(ctx.daemon)) == 0
+  end
+
+  test "a queued burst of observed changes refreshes once and later changes still refresh", ctx do
+    pid = Process.whereis(ctx.controller)
+    :sys.get_state(pid)
+    before = length(UnixHTTP.state(ctx.daemon).requests)
+    UnixHTTP.update(ctx.daemon, &put_in(&1.prefs["Hostname"], "latest"))
+    :ok = :sys.suspend(pid)
+
+    try do
+      for _ <- 1..50, do: send(pid, :observed_change)
+    after
+      :ok = :sys.resume(pid)
+    end
+
+    eventually(fn -> assert configuration(ctx).hostname == "latest" end)
+    :sys.get_state(pid)
+
+    assert [
+             %{method: "GET", path: "/localapi/v0/prefs"},
+             %{method: "GET", path: "/localapi/v0/serve-config"}
+           ] =
+             Enum.drop(UnixHTTP.state(ctx.daemon).requests, before)
+
+    UnixHTTP.update(ctx.daemon, &put_in(&1.prefs["Hostname"], "later"))
+    send(pid, :observed_change)
+    eventually(fn -> assert configuration(ctx).hostname == "later" end)
+  end
+
   test "startup reads daemon settings; only explicit reset applies application defaults", ctx do
     assert configuration(ctx).hostname == ""
     assert configuration(ctx).accept_dns

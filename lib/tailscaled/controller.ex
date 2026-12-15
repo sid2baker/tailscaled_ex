@@ -34,6 +34,7 @@ defmodule Tailscaled.Controller do
       table: Keyword.fetch!(opts, :table),
       monitor: Keyword.fetch!(opts, :monitor),
       timer: nil,
+      refresh_pending: false,
       delay: Keyword.get(opts, :retry_min, 200)
     }
 
@@ -118,8 +119,17 @@ defmodule Tailscaled.Controller do
     {:noreply, state}
   end
 
-  def handle_info(:observed_change, state) do
-    {_result, state} = refresh(state)
+  # Queue one read behind the current burst, without delaying commands or
+  # postponing the read indefinitely when notifications keep arriving.
+  def handle_info(:observed_change, %{refresh_pending: false} = state) do
+    send(self(), :refresh_observed)
+    {:noreply, %{state | refresh_pending: true}}
+  end
+
+  def handle_info(:observed_change, state), do: {:noreply, state}
+
+  def handle_info(:refresh_observed, state) do
+    {_result, state} = refresh(%{state | refresh_pending: false})
     {:noreply, state}
   end
 

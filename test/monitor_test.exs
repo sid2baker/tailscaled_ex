@@ -63,6 +63,35 @@ defmodule Tailscaled.MonitorTest do
     assert PropertyTable.get(ctx.table, ["state"]) == :offline
   end
 
+  test "empty stable IDs keep peers distinct across snapshots, updates and removal" do
+    initial =
+      Snapshot.update(%Snapshot{}, %{
+        "InitialStatus" => %{
+          "Self" => %{"ID" => "", "NodeID" => 1},
+          "Peer" => %{
+            "a" => %{"ID" => "", "NodeID" => 2, "Tags" => ["tag:a"]},
+            "b" => %{"ID" => "", "NodeID" => 3, "Tags" => ["tag:b"]}
+          }
+        }
+      })
+
+    properties = Snapshot.properties(initial)
+    assert properties[["peers", "2", "tags"]] == ["tag:a"]
+    assert properties[["peers", "3", "tags"]] == ["tag:b"]
+
+    updated =
+      Snapshot.update(initial, %{
+        "SelfChange" => %{"StableID" => "", "ID" => 1},
+        "PeersChanged" => [%{"StableID" => "", "ID" => 2, "Tags" => ["tag:new"]}]
+      })
+
+    assert Snapshot.properties(updated)[["peers", "2", "tags"]] == ["tag:new"]
+    assert Snapshot.properties(updated)[["peers", "3", "tags"]] == ["tag:b"]
+    removed = Snapshot.update(updated, %{"PeersRemoved" => [2]})
+    refute Snapshot.properties(removed)[["peers", "2", "tags"]]
+    assert Snapshot.properties(removed)[["peers", "3", "tags"]] == ["tag:b"]
+  end
+
   test "granted tags come from status and full node notifications, with empty defaults" do
     for tag_fields <- [%{}, %{"Tags" => nil}, %{"Tags" => ["tag:ci"]}] do
       expected = tag_fields["Tags"] || []

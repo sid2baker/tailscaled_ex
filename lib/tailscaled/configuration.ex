@@ -80,7 +80,7 @@ defmodule Tailscaled.Configuration do
   defp hostname(value) when is_binary(value) do
     value = String.downcase(value)
 
-    if byte_size(value) <= 63 and Regex.match?(~r/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, value),
+    if byte_size(value) <= 63 and Regex.match?(~r/\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z/, value),
       do: {:ok, value},
       else: {:error, :invalid_hostname}
   end
@@ -116,7 +116,8 @@ defmodule Tailscaled.Configuration do
 
   defp route(value) when is_binary(value) do
     with [ip, prefix] <- String.split(value, "/"),
-         {:ok, ip} <- :inet.parse_address(String.to_charlist(ip)),
+         {:ok, ip} <- :inet.parse_strict_address(:binary.bin_to_list(ip)),
+         true <- Regex.match?(~r/\A[0-9]{1,3}\z/, prefix),
          {prefix, ""} <- Integer.parse(prefix) do
       route({ip, prefix})
     else

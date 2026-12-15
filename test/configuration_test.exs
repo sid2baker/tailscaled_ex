@@ -14,6 +14,28 @@ defmodule Tailscaled.ConfigurationTest do
     refute config.accept_dns
   end
 
+  test "routes require unambiguous addresses and decimal prefix lengths" do
+    for route <- [
+          "010.0.0.1/32",
+          "10.1/16",
+          "0x7f000001/8",
+          "10.0.0.1/+8",
+          "::/-0",
+          <<?a, ?/, 255>>
+        ] do
+      assert {:error, :invalid_route} = Configuration.normalize(%{advertise_routes: [route]})
+    end
+
+    routes = ["0.0.0.0/0", "10.0.0.1/32", "::/0", "::1/128"]
+
+    assert {:ok, %{advertise_routes: ^routes}} =
+             Configuration.normalize(%{advertise_routes: routes})
+  end
+
+  test "hostname validation consumes the whole label" do
+    assert {:error, :invalid_hostname} = Configuration.normalize(%{hostname: "device\n"})
+  end
+
   test "DNS management is opt-in and defaults disable an existing opt-in" do
     assert {:ok, defaults} = Configuration.normalize(%{})
     assert {:ok, config} = Configuration.normalize(%{accept_dns: true})

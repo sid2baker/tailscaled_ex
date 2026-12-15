@@ -40,6 +40,22 @@ defmodule Tailscaled.InfoTest do
     assert report =~ "Peers (0)"
   end
 
+  test "distinguishes granted self and peer tags from requested tags" do
+    report =
+      Info.format(%{
+        ["configuration", "value"] => %{advertise_tags: ["tag:requested"]},
+        ["self", "tags"] => ["tag:self"],
+        ["peers", "n1", "tags"] => ["tag:peer"],
+        ["peers", "n2", "tags"] => []
+      })
+
+    assert report =~ ~s(advertise_tags: ["tag:requested"])
+    assert report =~ ~s(Granted tags: ["tag:self"])
+    assert report =~ ~s(Granted tags: ["tag:peer"])
+    assert report =~ "Granted tags: []"
+    assert Info.format(%{}) =~ "Granted tags: unknown"
+  end
+
   test "prints every peer in stable name order, without inspect truncation" do
     properties =
       for n <- 75..1//-1,

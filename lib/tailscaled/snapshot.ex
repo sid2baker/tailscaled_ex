@@ -136,9 +136,12 @@ defmodule Tailscaled.Snapshot do
     end
   end
 
+  defp node_id(stable, numeric) when stable in [nil, ""], do: to_string(numeric)
+  defp node_id(stable, _numeric), do: to_string(stable)
+
   defp status_node(peer) do
     %{
-      id: to_string(peer["ID"] || peer["NodeID"] || ""),
+      id: node_id(peer["ID"], peer["NodeID"]),
       hostname: peer["HostName"],
       dns_name: dns_name(peer["DNSName"]),
       ips: addresses(peer["TailscaleIPs"]),
@@ -149,7 +152,7 @@ defmodule Tailscaled.Snapshot do
 
   defp normalize_node(peer) do
     %{
-      id: to_string(peer["StableID"] || peer["ID"] || ""),
+      id: node_id(peer["StableID"], peer["ID"]),
       hostname: get_in(peer, ["Hostinfo", "Hostname"]),
       dns_name: dns_name(peer["Name"]),
       ips: addresses(peer["Addresses"]),

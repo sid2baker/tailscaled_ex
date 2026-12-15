@@ -23,6 +23,7 @@ defmodule Tailscaled.Info do
       "  Hostname: #{value(properties[["hostname"]])}",
       "  DNS name: #{value(properties[["dns_name"]])}",
       "  Addresses: #{addresses(properties[["ipv4"]], properties[["ipv6"]])}",
+      "  Granted tags: #{value(properties[["self", "tags"]])}",
       error("Observer", properties[["monitor", "error"]]),
       error("Authentication", properties[["auth", "error"]]),
       health(properties[["health"]] || []),
@@ -63,7 +64,8 @@ defmodule Tailscaled.Info do
     [
       "  #{value(fields["hostname"] || fields["dns_name"] || id)} (#{online})",
       "    ID: #{value(id)}; DNS: #{value(fields["dns_name"])}",
-      "    Addresses: #{addresses(fields["ipv4"], fields["ipv6"])}"
+      "    Addresses: #{addresses(fields["ipv4"], fields["ipv6"])}",
+      "    Granted tags: #{value(fields["tags"])}"
     ]
   end
 
