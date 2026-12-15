@@ -51,7 +51,7 @@ defmodule Tailscaled.MixProject do
       {:ex_dna, "~> 1.0", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.0", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.0", only: [:dev, :test], runtime: false},
-      {:mint, "~> 1.11"},
+      {:mint, ">= 1.12.1 and < 2.0.0"},
       {:property_table, "~> 0.3.4"},
       {:muontrap, "~> 1.0"}
     ]
