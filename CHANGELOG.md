@@ -6,6 +6,26 @@ for breaking changes, and versions follow [Semantic Versioning](https://semver.o
 
 ## Unreleased
 
+## 0.6.1 - 2026-12-15
+
+### Added
+
+- `Tailscaled.info/0` shows granted self and peer tags separately from requested tags.
+
+### Fixed
+
+- Reject ambiguous IPv4 routes such as `010.0.0.1/32` and `10.1/16` rather than
+  advertising a different network. Malformed route bytes now return `{:error, :invalid_route}`
+  instead of crashing the controller.
+- Reject hostnames ending in a newline.
+- Keep peers with empty stable IDs distinct by using their numeric node IDs.
+- Reduce command delays during bursts of daemon notifications by combining redundant
+  configuration reads.
+
+### Security
+
+- Require Mint 1.12.1 or later in the 1.x series for HTTP response parsing fixes.
+
 ## 0.6.0 - 2026-10-31
 
 ### Added
